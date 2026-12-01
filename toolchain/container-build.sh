@@ -125,7 +125,7 @@ if [ "$WHAT" = all ] || [ "$WHAT" = proxy ]; then
       -o /out/dist/d3d9.dll "${objs[@]}" "$W/d3d9.mingw.def" $XRLIB \
       -Wl,--kill-at -Wl,--enable-stdcall-fixup -Wl,--subsystem,windows -Wl,--large-address-aware \
       -Wl,-Map,/out/dist/d3d9.map \
-      -ldxguid -luser32 -lkernel32 -ladvapi32 -lgdi32 -ldwmapi ${EXTRA_LIBS:-}
+      -ldxguid -luser32 -lkernel32 -ladvapi32 -lgdi32 -ldwmapi -lwinmm ${EXTRA_LIBS:-}
   # Launcher: its own exe (large-address-aware bit must be in the file).
   i686-w64-mingw32-g++ -std=gnu++17 -O2 $FPFLAGS -DWIN32 -DNDEBUG -D_CRT_SECURE_NO_WARNINGS \
       -include /shims/seh_compat.h -static -static-libgcc -static-libstdc++ -s \

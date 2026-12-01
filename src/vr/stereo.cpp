@@ -54,9 +54,19 @@ namespace trlvr
         unsigned g_eye_w = 0;
         unsigned g_eye_h = 0;
 
+        // The device begin_pass last drew on. Only used while a pass has left
+        // state on it, and the device wrapper flushes that before it closes.
+        IDirect3DDevice9* g_last_device = nullptr;
+
+        // The device holds a viewport that begin_pass set, not the game's.
+        // g_viewport is then the game's, saved so it can be put back.
         bool g_saved_viewport = false;
         D3DVIEWPORT9 g_viewport{};
+        // Upstream skips a repeated pass viewport with this; LegendFrame
+        // restores eagerly, so it only marks that a pass viewport is set.
+        bool g_last_vp_valid = false;
 
+        // The device holds c0..c3 that begin_pass set, not the game's.
         bool g_patched_c0 = false;
         bool g_announced = false;
 
@@ -255,6 +265,7 @@ namespace trlvr
         if (!device)
             return;
 
+        g_last_device = device;
         set_pass_viewport(device, pass);
 
         const Eye eye = (pass == 0) ? EyeLeft : EyeRight;
@@ -286,8 +297,55 @@ namespace trlvr
         set_pass_c0(device, substituted, regs);
     }
 
+    void stereo_fill_eyes(IDirect3DDevice9* device, D3DVIEWPORT9 viewport[2],
+                          float c0[2][16])
+    {
+        // DXVK draws with whatever the device holds as the game's state and
+        // puts it back afterwards, so ours must not be on it.
+        if (g_patched_c0 || g_last_vp_valid)
+            stereo_restore_game_state(device);
+        g_last_device = device;
+        if (!g_saved_viewport)
+        {
+            device->GetViewport(&g_viewport);
+            g_saved_viewport = true;
+        }
+        unsigned eye_w = g_eye_w;
+        unsigned eye_h = g_eye_h;
+        vr_stereo_target_eye_size(&eye_w, &eye_h);
+        for (int pass = 0; pass < 2; ++pass)
+        {
+            D3DVIEWPORT9 vp = g_viewport;
+            vp.X = (pass == 0) ? 0 : eye_w;
+            vp.Y = 0;
+            vp.Width = eye_w;
+            vp.Height = eye_h;
+            viewport[pass] = vp;
+            perf_cpu_begin(PerfDrawMath);
+            const bool substituted = pass == 0
+                ? vr_substitute_c0_for_eye(vr_game_c0(), c0[0], EyeLeft)
+                : vr_substitute_c0_other_eye(vr_game_c0(), c0[1], EyeRight);
+            perf_cpu_end(PerfDrawMath);
+            if (!substituted)
+                memcpy(c0[pass], vr_draw_c0_restore(), 16 * sizeof(float));
+        }
+    }
+
+    // LegendFrame keeps restoring right after each two-pass draw (the
+    // single-pass bookkeeping counts on it). Upstream 1.2.0 instead leaves
+    // the last eye's state on the device until something needs the game's
+    // (stereo_restore_game_state at those points); with the eager restore
+    // those calls find nothing pending and return at once.
     void stereo_end_draw(IDirect3DDevice9* device)
     {
+        stereo_restore_game_state(device);
+    }
+
+    void stereo_restore_game_state(IDirect3DDevice9* device)
+    {
+        // The swap chain's Present has no device of its own to pass.
+        if (!device)
+            device = g_last_device;
         if (!device)
             return;
 
@@ -306,6 +364,28 @@ namespace trlvr
             device->SetViewport(&g_viewport);
             g_saved_viewport = false;
         }
+        g_last_vp_valid = false;
+    }
+
+    void stereo_note_game_viewport()
+    {
+        // The game's viewport is on the device now; the next pass saves it
+        // afresh.
+        g_saved_viewport = false;
+        g_last_vp_valid = false;
+    }
+
+    void stereo_note_game_constants(UINT start, UINT count)
+    {
+        // An upload that covers any of c0..c3 replaces ours. (The game's
+        // value is tracked separately, by vr_note_c0.)
+        if (start < 4 && start + count > 0)
+            g_patched_c0 = false;
+    }
+
+    void stereo_note_viewport_modified()
+    {
+        g_last_vp_valid = false;
     }
 
     // --- Single-pass stereo (SPS-VI) ---------------------------------------
