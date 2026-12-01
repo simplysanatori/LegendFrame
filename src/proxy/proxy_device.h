@@ -15,6 +15,8 @@
 #include "../vr/vr_submit.h"
 #include "imgui_overlay.h"
 #include "../vr/reflection_stereo.h"
+#include "../vr/water_waves.h"
+#include "../vr/env_reflect.h"
 #include "msaa_cap.h"
 #include "gpu_profile.h"
 #include "overlay.h"
@@ -208,6 +210,18 @@ namespace trlvr
             PerfCpuScope perf_scope(PerfDrawCalls);
             // The menu stack is read once for the whole draw, both eyes.
             const UiStateScope ui_state;
+            // Camera-synced reflections: the game camera's axes without
+            // the head's turn, for this draw only (env_reflect.h).
+            struct EnvReflectScope
+            {
+                IDirect3DDevice9* device;
+                bool applied;
+                ~EnvReflectScope()
+                {
+                    if (applied)
+                        env_reflect_after_draw(device);
+                }
+            } env_reflect_scope{ _device, env_reflect_before_draw(_device) };
             camera_first_person_note_gpu_draw();
             vr_submit_note_draw();
             {
@@ -406,12 +420,24 @@ namespace trlvr
             reflection_stereo_note_draw(_device, passes > 1);
             if (passes > 1)
             {
+                // The game's own c0 (vr_game_c0), not the upload, which the
+                // proxy already replaced with the headset's projection.
+                int layer_kind = -1;
+                const bool screen_layer = reflection_stereo_screen_layer(
+                    _device, vr_game_c0(), &layer_kind);
+                // Its waves worked out per eye on the water surface.
+                WaterLayer waves;
+                const bool own_waves = screen_layer &&
+                    water_waves_begin_layer(layer_kind, &waves);
                 // Single-pass (SPS-VI): one draw, both eyes, when the draw
                 // needs nothing per eye that the bank and the two viewports
                 // do not carry. Everything else goes out two-pass below.
                 StereoSinglePass single;
                 bool precomputed = false;
-                if (stereo_single_pass_active() &&
+                // The water screen layer and its per-eye waves (1.2.0) draw
+                // each eye with its own state: two-pass only.
+                if (!screen_layer && !own_waves &&
+                    stereo_single_pass_active() &&
                     stereo_single_pass_eligible(_device, _vs_bound,
                                                 _instanced_streams != 0))
                 {
@@ -453,6 +479,9 @@ namespace trlvr
                         stereo_begin_pass_precomputed(_device, p, single);
                     else
                         stereo_begin_pass(_device, p);
+                    if (screen_layer)
+                        _device->SetVertexShaderConstantF(
+                            0, vr_game_c0(), 4);
                     if (hands_in_front)
                     {
                         // stereo_end_draw puts the game's viewport back.
@@ -467,7 +496,11 @@ namespace trlvr
                     // The right eye's water samples its own reflection.
                     reflection_stereo_eye_textures(_device, p);
                     sample_hand_projection(p == 0 ? EyeLeft : EyeRight);
-                    hr = issue();
+                    if (!own_waves ||
+                        !water_waves_draw(_device, waves,
+                                          p == 0 ? EyeLeft : EyeRight,
+                                          vr_game_c0()))
+                        hr = issue();
                 }
                 reflection_stereo_restore_textures(_device);
                 stereo_end_draw(_device);
@@ -517,8 +550,8 @@ namespace trlvr
         STDMETHOD(GetVertexDeclaration)(THIS_ IDirect3DVertexDeclaration9** ppDecl) { return _device->GetVertexDeclaration(ppDecl); }
         STDMETHOD(SetFVF)(THIS_ DWORD FVF) { imgui_state().fvf = FVF; return _device->SetFVF(FVF); }
         STDMETHOD(GetFVF)(THIS_ DWORD* pFVF) { return _device->GetFVF(pFVF); }
-        STDMETHOD(CreateVertexShader)(THIS_ CONST DWORD* pFunction, IDirect3DVertexShader9** ppShader) { return _device->CreateVertexShader(pFunction, ppShader); }
-        STDMETHOD(SetVertexShader)(THIS_ IDirect3DVertexShader9* pShader) { imgui_state().vertex_shader = pShader != nullptr; const HRESULT hr = _device->SetVertexShader(pShader); if (SUCCEEDED(hr)) _vs_bound = pShader != nullptr; return hr; }
+        STDMETHOD(CreateVertexShader)(THIS_ CONST DWORD* pFunction, IDirect3DVertexShader9** ppShader) { const HRESULT hr = _device->CreateVertexShader(pFunction, ppShader); if (SUCCEEDED(hr) && ppShader) env_reflect_shader_created(*ppShader, pFunction); return hr; }
+        STDMETHOD(SetVertexShader)(THIS_ IDirect3DVertexShader9* pShader) { imgui_state().vertex_shader = pShader != nullptr; env_reflect_shader_set(pShader); const HRESULT hr = _device->SetVertexShader(pShader); if (SUCCEEDED(hr)) _vs_bound = pShader != nullptr; return hr; }
         STDMETHOD(GetVertexShader)(THIS_ IDirect3DVertexShader9** ppShader) { return _device->GetVertexShader(ppShader); }
         STDMETHOD(GetVertexShaderConstantF)(THIS_ UINT StartRegister, float* pConstantData, UINT Vector4fCount) { return _device->GetVertexShaderConstantF(StartRegister, pConstantData, Vector4fCount); }
         STDMETHOD(SetVertexShaderConstantI)(THIS_ UINT StartRegister, CONST int* pConstantData, UINT Vector4iCount) { return _device->SetVertexShaderConstantI(StartRegister, pConstantData, Vector4iCount); }

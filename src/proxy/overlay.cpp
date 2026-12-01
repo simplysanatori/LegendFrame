@@ -2567,6 +2567,30 @@ namespace trlvr
                        L"xr_copy_wait",
                        "Wait for each frame's copy to finish before handing it "
                        "to the headset. Leave on unless a runtime stutters.");
+                // Live switches for this session, while the per-eye water
+                // set up at start is running.
+                if (refl_started)
+                {
+                    // Performance test (user 2026-11-22: fps halves at water):
+                    // the per-eye reflection draws the mirrored scene twice.
+                    int refl = reflection_stereo_reflection_mode();
+                    if (ImGui::Combo("Water reflection", &refl,
+                                     "Per eye\0One image (both eyes)\0Off\0"))
+                        reflection_stereo_set_reflection_mode(refl);
+                    help("Per eye draws the mirrored scene once for each eye "
+                         "(correct, most expensive). One image draws it once. "
+                         "Off skips it. This session only; the performance log "
+                         "records each change.");
+                }
+                bool fx = false;
+                if (fx_started && water_stereo_effects_live(&fx))
+                {
+                    if (ImGui::Checkbox("Water effects", &fx))
+                        water_stereo_set_effects_live(fx);
+                    help("The game's distortion at and under the water surface. "
+                         "This session only; the performance log records each "
+                         "change.");
+                }
             }
         }
 

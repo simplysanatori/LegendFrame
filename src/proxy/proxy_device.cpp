@@ -188,6 +188,7 @@ namespace trlvr
                                                   CONST float* pConstantData,
                                                   UINT Vector4fCount)
     {
+        env_reflect_constants(StartRegister, pConstantData, Vector4fCount);
         // c0..c3 is the projection, and this is where the game's camera is
         // replaced by the headset's.
         //
