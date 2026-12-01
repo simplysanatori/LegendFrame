@@ -12,8 +12,9 @@ Not yet tested on the Frame: no one has run the game with a texture pack there.
 
 ## 1. Convert the pack on a PC
 
-The converter runs on a desktop PC, not on the Frame. The Frame has no compiler, and a binary built
-on an x86-64 PC does not run on its arm64 CPU.
+Convert on a desktop PC: it is much faster there, and the work needs about the pack's size in free
+disk space. `build-linux.sh` should also build it on the Frame's arm64 if g++ is installed there
+(untested).
 
 - **Linux:** `extras/drm_mipgen/fix-hd-texture-pack.sh "<unpacked pack folder>"`. It builds
   `drm_mipgen` with `build-linux.sh` (g++) the first time it runs. It then asks for the size and
