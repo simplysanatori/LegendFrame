@@ -206,6 +206,8 @@ namespace trlvr
         {
             perf_cpu_draw();
             PerfCpuScope perf_scope(PerfDrawCalls);
+            // The menu stack is read once for the whole draw, both eyes.
+            const UiStateScope ui_state;
             camera_first_person_note_gpu_draw();
             vr_submit_note_draw();
             {
