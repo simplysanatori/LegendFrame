@@ -79,7 +79,7 @@ namespace trlvr
             { L"vr", L"first_person", L"0" },
             { L"vr", L"first_person_tracked_hands", L"1" },
             { L"vr", L"first_person_arm_stretch", L"1" },
-            { L"vr", L"first_person_body", L"full" },
+            { L"vr", L"first_person_body", L"hands" },
             { L"vr", L"hand_model", L"2" },
             { L"vr", L"first_person_mantle_smoothing", L"1" },
             { L"vr", L"physical_crouch", L"1" },
@@ -421,7 +421,7 @@ namespace trlvr
             L"first_person_arm_stretch = 1\r\n"
             L"; hands = only Lara's hands are drawn in first person; full = her\r\n"
             L"; whole body (head removed), arms bent to reach the controllers.\r\n"
-            L"first_person_body = full\r\n"
+            L"first_person_body = hands\r\n"
             L"; 2 = hands pivot in the palm on SteamVR's grip pose; the left hand\r\n"
             L"; mirrors the tuned right hand. 1 = the original hand placement.\r\n"
             L"hand_model = 2\r\n"
@@ -1412,7 +1412,7 @@ namespace trlvr
             L"vr", L"first_person_tracked_hands", true, path);
         {
             wchar_t body[32] = {};
-            GetPrivateProfileStringW(L"vr", L"first_person_body", L"full",
+            GetPrivateProfileStringW(L"vr", L"first_person_body", L"hands",
                                      body, 32, path);
             g_config.first_person_full_body = _wcsnicmp(body, L"full", 4) == 0;
         }

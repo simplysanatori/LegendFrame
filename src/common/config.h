@@ -166,7 +166,7 @@ namespace trlvr
         bool first_person_tracked_hands = true;
         // First-person body: false = hands only, true = Lara's full body
         // (head removed) with her arms bent to reach the tracked hands.
-        bool first_person_full_body = true;
+        bool first_person_full_body = false;   // LegendFrame: hands (upstream 1.2.0: full)
         // Full body: how much her arms may lengthen to reach a controller
         // past her reach, with a small shoulder reach first. 1 = off, the
         // gap opens at the wrist. 1..2.
