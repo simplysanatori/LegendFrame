@@ -6,7 +6,7 @@ LegendFrame is now on RototRobot's TRL VR 1.2.0. I ported it from [Tomb-Raider-L
 
 ### From TRL VR 1.2.0
 
-- Gaze lock-on in third person: lock-on picks the target nearest where you look, and with nothing locked it aims freely from your head (`gaze_target`).
+- Head-aimed lock-on in third person: lock-on picks the target nearest the centre of your head view (`gaze_target`, the key keeps its name; it uses the headset direction, not eye tracking). With nothing locked it aims freely from your head.
 - God mode: throw Lara as a ragdoll, two hands at once, grab her torso, swat her over. Grab zones scale with her size.
 - Chest and rear physics reworked, with presets in the settings panel. The first start of 1.1.0 resets your chest and rear values once, and `trlvr.log` says how many.
 - Camera: reset view glide (F1 or the panel button), per-view camera defaults, board camera keeps its heading and stops at geometry.

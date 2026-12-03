@@ -11,7 +11,7 @@ A fork of RototRobot's [Tomb-Raider-Legend-VR-Port](https://github.com/RototRobo
 - Frame controller layout and button prompts
 - Movable health bar, ammo readout and item wheel
 - Bigger, sharper settings panel
-- TRL VR 1.2.0: gaze lock-on, more god mode, camera and HUD options, 4:3 menus and loading screens
+- TRL VR 1.2.0: lock-on by head aim, more god mode, camera and HUD options, 4:3 menus and loading screens
 
 ## How it works
 
