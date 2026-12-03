@@ -1440,6 +1440,50 @@ namespace trlvr
         unsigned g_wvp_memo_hits = 0, g_wvp_memo_misses = 0;
     }
 
+    // [vr] hud_follow_degrees (upstream 1.2.0): where the gameplay HUD sits
+    // this frame. This runs for every HUD draw and both eyes, so the state
+    // only advances when a new head pose has arrived; both eyes then agree.
+    // After a gap (the HUD not drawn for a second: menu, binoculars) or a
+    // recentre it starts straight in front again.
+    static Mat4 hud_lazy_relative(const Mat4& head, bool level_only)
+    {
+        static HudFollow state;
+        static Mat4 last_head = Mat4::identity();
+        static ULONGLONG last_seen_ms = 0;
+        static LARGE_INTEGER last_step{};
+        static unsigned recenter = 0;
+        static bool was_level_only = false;
+
+        const ULONGLONG now_ms = GetTickCount64();
+        if (now_ms - last_seen_ms > 1000 || recenter != g_recenter_generation ||
+            level_only != was_level_only)
+            state.placed = false;
+        last_seen_ms = now_ms;
+        recenter = g_recenter_generation;
+        was_level_only = level_only;
+
+        bool new_pose = !state.placed;
+        for (int r = 0; r < 3 && !new_pose; ++r)
+            for (int c = 0; c < 3; ++c)
+                new_pose = new_pose || head.m[r][c] != last_head.m[r][c];
+        if (new_pose)
+        {
+            LARGE_INTEGER now, frequency;
+            QueryPerformanceCounter(&now);
+            QueryPerformanceFrequency(&frequency);
+            const float dt = state.placed
+                ? fminf((float)(now.QuadPart - last_step.QuadPart) /
+                            (float)frequency.QuadPart, 0.1f)
+                : 0.0f;
+            hud_follow_step(state, head, dt,
+                            config().hud_follow_degrees * 0.01745329f,
+                            level_only);
+            last_head = head;
+            last_step = now;
+        }
+        return hud_follow_relative(state, head);
+    }
+
     static bool substitute_c0_eyes(const float* in, int count,
                                    const Eye* eyes, float* const* outs)
     {
@@ -1505,7 +1549,30 @@ namespace trlvr
             (ui_drawing_interface() || movie || screen_wipe))
         {
             const GameProjection ui_gp = projection_from_registers(in);
-            const float scale = screen_wipe ? 1.0f : tune_ui_scale();
+            // Menus, the gameplay HUD and the binocular viewfinder are each
+            // sized on their own (upstream 1.2.0).
+            const float scale = screen_wipe ? 1.0f
+                : (movie || ui_menu_active()) ? tune_ui_scale()
+                : hud_binocular_view_active() ? config().binocular_scale
+                : config().hud_scale;
+
+            // A screen wipe (the fade to and from black between scenes) is a
+            // full-screen quad: left as the game drew it, it fills each eye's
+            // whole view, whatever the view or menu is doing. Reprojecting it
+            // through the averaged centre frustum left the outer edge of each
+            // (asymmetric) eye uncovered.
+            if (screen_wipe)
+            {
+                for (int e = 0; e < count; ++e)
+                    memcpy(outs[e], in, 16 * sizeof(float));
+                static bool reported_wipe = false;
+                if (!reported_wipe)
+                {
+                    reported_wipe = true;
+                    log("ui: screen wipe drawn over each eye's whole view");
+                }
+                return true;
+            }
 
             if (ui_gp.valid)
             {
@@ -1611,8 +1678,16 @@ namespace trlvr
                     // screen, and in VR the screen is one eye's nearly
                     // square view, so they came out about 3/4 as wide as
                     // they should. Widened back to 4:3 here.
+                    // [vr] movie_widen_4x3 = 0 turns it off (user
+                    // 2026-11-10: menus over the movie backdrop looked
+                    // squashed at 4:3). Loading screens and menus are the
+                    // same 4:3 2D layer stretched over the same near-square
+                    // back buffer, but only the Bink handle used to trigger
+                    // this, so menus and loading screens came out ~0.69x as
+                    // wide as they should (user 2026-11-12). Everything on
+                    // this world-locked path is widened now.
                     Mat4 source = projection_from_game(ui_gp);
-                    if (movie_playing())
+                    if (config().movie_widen_4x3)
                     {
                         const float box_aspect =
                             (centre.tan_right - centre.tan_left) /
@@ -1748,8 +1823,19 @@ namespace trlvr
                     // The binocular overlay is a viewfinder: it stays
                     // rigidly head-locked (user, 2026-10-02), not on the
                     // gameplay HUD's hud_follow drag.
-                    const float follow = hud_binocular_view_active()
-                        ? 1.0f : tune_hud_follow();
+                    const bool binoculars = hud_binocular_view_active();
+                    const bool lazy = !screen_wipe && !ui_menu_active() &&
+                                      !binoculars &&
+                                      config().hud_follow_degrees > 0.0f;
+                    const float follow = binoculars ? 1.0f : tune_hud_follow();
+                    // [vr] hud_lock_height / hud_height_degrees: the gameplay
+                    // HUD only, never the binocular viewfinder.
+                    const bool lock_height = !binoculars &&
+                                             config().hud_lock_height;
+                    const float height = binoculars ? 0.0f
+                        : config().hud_height_degrees * 0.01745329f;
+                    const bool placed = lock_height ||
+                                        fabsf(height) > 1.0e-4f;
                     // hud_offset_x / _y nudge only the gameplay HUD quad
                     // (not menus, pause UI, screen wipes, the binocular
                     // viewfinder or world markers, which returned above).
@@ -1776,7 +1862,8 @@ namespace trlvr
                         }
                     }
                     const Mat4 source = projection_from_game(ui_gp);
-                    if (!screen_wipe && !ui_menu_active() && follow < 0.999f)
+                    if (lazy || (!screen_wipe && !ui_menu_active() &&
+                                 (follow < 0.999f || placed)))
                     {
                         // Leave a small fraction of current head rotation in
                         // the gameplay HUD. This makes edge information move
@@ -1788,11 +1875,23 @@ namespace trlvr
                         // slices its triangles.
                         const float hud_near = ui_gp.near_z > 1.0f
                                              ? 1.0f : ui_gp.near_z;
-                        const Mat4 relative = g_shared_math
-                            ? fraction_rotation(vr_head_rotation(),
-                                                1.0f - follow)
-                            : rotation_fraction(vr_head_rotation(),
-                                                1.0f - follow);
+                        const Mat4 head = vr_head_rotation();
+                        Mat4 relative;
+                        if (lazy)
+                            relative = hud_lazy_relative(head, lock_height);
+                        else if (lock_height)
+                            // Heading only (follow's share of it), level.
+                            relative = hud_frame_relative(
+                                follow * steady_yaw_of(head), 0.0f, head);
+                        else
+                            relative = g_shared_math
+                                ? fraction_rotation(head, 1.0f - follow)
+                                : rotation_fraction(head, 1.0f - follow);
+                        // Height: swing the HUD around the head, in its own
+                        // frame. Engine Y is down, so up is negative pitch.
+                        if (fabsf(height) > 1.0e-4f)
+                            relative = hud_frame_relative(
+                                0.0f, -height, Mat4::identity()) * relative;
                         WorldLockedPrefix prefix;
                         for (int e = 0; e < count; ++e)
                         {
@@ -2396,6 +2495,14 @@ namespace trlvr
         return substitute_c0_eyes(in, 1, &eye, outs);
     }
 
+    bool vr_substitute_c0_other_eye(const float* in, float* out, Eye eye)
+    {
+        // Upstream 1.2.0 reuses the first eye's decomposition here (its own
+        // per-draw caches); LegendFrame's M4 memo already covers repeats, so
+        // this is the full substitution.
+        return vr_substitute_c0_for_eye(in, out, eye);
+    }
+
     bool vr_substitute_c0_stereo(const float* in, float* out_left,
                                  float* out_right)
     {
@@ -2813,7 +2920,7 @@ namespace trlvr
             u += o[1];
             const float ahead = config().board_distance + f + o[2];
             out[0] = g_pos_offset[0] + r * -fz + ahead * fx;
-            out[1] = g_pos_offset[1] - config().board_height + u;
+            out[1] = g_pos_offset[1] - camera_tp_height(2) + u;
             out[2] = g_pos_offset[2] + r * fx + ahead * fz;
         }
 
@@ -3040,6 +3147,35 @@ namespace trlvr
             pos[r] = cm.m[r][3];
             for (int c = 0; c < 3; ++c)
                 rot[r * 3 + c] = cm.m[r][c];
+        }
+        return true;
+    }
+
+    namespace
+    {
+        // OpenXR's grip -Z runs up through the fist; its aim pose points.
+        TrackedPose pointer_pose(bool left)
+        {
+            TrackedPose aim;
+            if (xr_aim_pose(left ? 0 : 1, &aim))
+                return aim;
+            return g_tracked_poses[left ? kPoseLeft : kPoseRight];
+        }
+    }
+
+    bool vr_pointer_tracking_pose(bool left, float pos[3], float rot[9])
+    {
+        if (!g_ready || !g_pose_valid || !pos || !rot)
+            return false;
+        const TrackedPose pointer = pointer_pose(left);
+        if (!pointer.bPoseIsValid || !pointer.bDeviceIsConnected)
+            return false;
+        const Mat34& pm = pointer.mDeviceToAbsoluteTracking;
+        for (int r = 0; r < 3; ++r)
+        {
+            pos[r] = pm.m[r][3];
+            for (int c = 0; c < 3; ++c)
+                rot[r * 3 + c] = pm.m[r][c];
         }
         return true;
     }
@@ -4463,7 +4599,8 @@ namespace trlvr
         return true;
     }
 
-    bool vr_controller_head_pose(bool left, Mat4* controller_to_head)
+    static bool controller_head_pose_impl(bool left, bool stretch,
+                                          Mat4* controller_to_head)
     {
         if (!controller_to_head || !g_ready || !g_pose_valid)
             return false;
@@ -4477,8 +4614,34 @@ namespace trlvr
             return false;
 
         const float scale = tune_world_scale();
-        const Mat4 controller_view = view_from_pose(
-            &controller.mDeviceToAbsoluteTracking.m[0][0], scale);
+        // Board view's god hands: the arm stretch (god_stretch_range, as
+        // Underworld) moves the controller out along a line from a point
+        // 20 cm below the head, in real tracking metres (y up), so the
+        // board's scale does not change how far an arm stretches. Everything
+        // built on this pose (drawn hand, pinch, grab zones, palm gear)
+        // follows the stretched hand.
+        Mat34 pose = controller.mDeviceToAbsoluteTracking;
+        const float range = config().god_stretch_range;
+        if (stretch && range > 0.0f && !g_cal_active && camera_third_person_mode() == 2 &&
+            camera_world_scale_factor() >= 1.0f &&
+            !camera_first_person_active() && config().hands_on_controllers)
+        {
+            const Mat34& hm = hmd.mDeviceToAbsoluteTracking;
+            const float body[3] = { hm.m[0][3], hm.m[1][3] - 0.2f,
+                                    hm.m[2][3] };
+            const float hand[3] = { pose.m[0][3], pose.m[1][3],
+                                    pose.m[2][3] };
+            float reached[3];
+            // At most 2 m past the real hand (user 2026-11-21: far out the
+            // reach felt odd, a throw lost its momentum suddenly), or the
+            // range itself when that is set higher (the Max preset, 2.5 m).
+            go_go_reach(hand, body, 0.01f * config().god_stretch_start,
+                        range, reached, range > 2.0f ? range : 2.0f);
+            for (int k = 0; k < 3; ++k)
+                if (std::isfinite(reached[k]))
+                    pose.m[k][3] = reached[k];
+        }
+        const Mat4 controller_view = view_from_pose(&pose.m[0][0], scale);
         const Mat4 hmd_view = view_from_pose(
             &hmd.mDeviceToAbsoluteTracking.m[0][0], scale);
 
@@ -4488,6 +4651,33 @@ namespace trlvr
         controller_to_head->m[3][0] *= move_scale;
         controller_to_head->m[3][1] *= move_scale;
         controller_to_head->m[3][2] *= move_scale;
+        return true;
+    }
+
+    bool vr_controller_head_pose(bool left, Mat4* controller_to_head)
+    {
+        return controller_head_pose_impl(left, true, controller_to_head);
+    }
+
+    bool vr_pointer_head_pose(bool left, Mat4* pointer_to_head)
+    {
+        if (!pointer_to_head || !g_ready || !g_pose_valid)
+            return false;
+        const TrackedPose pointer = pointer_pose(left);
+        const TrackedPose& hmd = g_tracked_poses[kPoseHmd];
+        if (!pointer.bPoseIsValid || !pointer.bDeviceIsConnected ||
+            !hmd.bPoseIsValid || !hmd.bDeviceIsConnected)
+            return false;
+        const float scale = tune_world_scale();
+        const Mat4 pointer_view = view_from_pose(
+            &pointer.mDeviceToAbsoluteTracking.m[0][0], scale);
+        const Mat4 hmd_view = view_from_pose(
+            &hmd.mDeviceToAbsoluteTracking.m[0][0], scale);
+        *pointer_to_head = rigid_inverse(pointer_view) * hmd_view;
+        const float move_scale = tune_move_scale();
+        pointer_to_head->m[3][0] *= move_scale;
+        pointer_to_head->m[3][1] *= move_scale;
+        pointer_to_head->m[3][2] *= move_scale;
         return true;
     }
 
@@ -4582,6 +4772,29 @@ namespace trlvr
         }
         log("vr: recentred -- facing %+.1f deg is now forward",
             g_yaw_offset * 57.29578f);
+    }
+
+    void vr_reset_view()
+    {
+        // The player's reset (user 2026-11-11): the recentre (heading,
+        // position, height), plus what they have moved by hand in the live
+        // view -- third-person zoom/side/height, the board box or the
+        // theatre window dragged off its spot. Scale stays. The camera
+        // glides to the result (camera_head's recentre glide).
+        const bool board = camera_reset_view_adjust();
+        if (board || g_diorama_active)
+        {
+            board_offset();
+            g_board_offset[0] = g_board_offset[1] = g_board_offset[2] = 0.0f;
+            tune_set_board_offset(g_board_offset);
+        }
+        if (g_theatre_active)
+        {
+            g_theatre_offset[0] = g_theatre_offset[1] =
+                g_theatre_offset[2] = 0.0f;
+            tune_set_theatre_offset(g_theatre_offset);
+        }
+        vr_recenter();
     }
 
     unsigned vr_recenter_generation()

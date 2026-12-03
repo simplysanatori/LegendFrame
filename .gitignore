@@ -38,3 +38,8 @@ __pycache__/
 # vendored binaries that are tracked upstream
 !third_party/openvr/bin/win32/openvr_api.dll
 !third_party/openxr/bin/win32/openxr_loader.dll
+# Built by extras/drm_mipgen/build.bat
+/extras/drm_mipgen/drm_mipgen.exe
+# Built by extras/drm_mipgen/build-linux.sh
+/extras/drm_mipgen/drm_mipgen
+/extras/drm_mipgen/*.part

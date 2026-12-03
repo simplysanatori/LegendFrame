@@ -28,9 +28,10 @@ MODE=${1:-base}
 mkdir -p "$OUT"
 FLAGS=(${MATHTEST_DEBUG:+-g} -std=gnu++17 -O2 -ffp-contract=off -fno-strict-aliasing -w
        -I "$HERE/host" -include "$HERE/host/host_prelude.h")
-BASE_SRCS=(vr/vr_math.cpp vr/vr_gesture.cpp
+BASE_SRCS=(vr/vr_math.cpp vr/vr_gesture.cpp vr/dpad_gesture.cpp
            vr/physics/body_push.cpp vr/physics/body_volumes.cpp
            vr/godmode/god_carry.cpp vr/godmode/god_pluck.cpp
+           vr/godmode/god_throw.cpp vr/godmode/god_torso.cpp
            vr/physics/soft_body.cpp vr/physics/rear_jiggle.cpp
            vr/physics/rear_shape.cpp vr/godmode/board_leash.cpp
            vr/menu_panel.cpp vr/finger_input.cpp)

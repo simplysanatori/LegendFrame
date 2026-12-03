@@ -8,10 +8,11 @@
 
 namespace dxvk {
 
-  // One COM object, two interfaces: IDirect3DVR9 (primary, also the
-  // IUnknown identity) and IDirect3DVRStereo9 (LegendFrame single-pass
-  // stereo, d3d9_vr.h). Both share the one reference count below.
-  class D3D9VR final : public ComObjectClamp<IDirect3DVR9>, public IDirect3DVRStereo9 {
+  // One COM object, two interfaces: IDirect3DVR9_1 (primary, also the
+  // IUnknown identity and IDirect3DVR9; upstream 1.2.0 added the _1 stereo
+  // draws) and IDirect3DVRStereo9 (LegendFrame single-pass stereo,
+  // d3d9_vr.h). Both share the one reference count below.
+  class D3D9VR final : public ComObjectClamp<IDirect3DVR9_1>, public IDirect3DVRStereo9 {
 
   public:
 
@@ -20,11 +21,11 @@ namespace dxvk {
     }
 
     ULONG STDMETHODCALLTYPE AddRef() {
-      return ComObjectClamp<IDirect3DVR9>::AddRef();
+      return ComObjectClamp<IDirect3DVR9_1>::AddRef();
     }
 
     ULONG STDMETHODCALLTYPE Release() {
-      return ComObjectClamp<IDirect3DVR9>::Release();
+      return ComObjectClamp<IDirect3DVR9_1>::Release();
     }
 
     HRESULT STDMETHODCALLTYPE QueryInterface(
@@ -36,8 +37,9 @@ namespace dxvk {
       *ppvObject = nullptr;
 
       if (riid == __uuidof(IUnknown)
-       || riid == __uuidof(IDirect3DVR9)) {
-        *ppvObject = ref(static_cast<IDirect3DVR9*>(this));
+       || riid == __uuidof(IDirect3DVR9)
+       || riid == __uuidof(IDirect3DVR9_1)) {
+        *ppvObject = ref(static_cast<IDirect3DVR9_1*>(this));
         return S_OK;
       }
 
@@ -48,6 +50,41 @@ namespace dxvk {
 
       Logger::warn("D3D9VR::QueryInterface: Unknown interface query");
       return E_NOINTERFACE;
+    }
+
+    HRESULT STDMETHODCALLTYPE DrawPrimitiveStereo(
+            D3DPRIMITIVETYPE        PrimitiveType,
+            UINT                    StartVertex,
+            UINT                    PrimitiveCount,
+      const D3D9_VR_STEREO_DRAW*    pStereo) {
+      return m_device->DrawStereoVR(false, PrimitiveType, 0, 0, 0,
+        StartVertex, PrimitiveCount, pStereo);
+    }
+
+    HRESULT STDMETHODCALLTYPE DrawIndexedPrimitiveStereo(
+            D3DPRIMITIVETYPE        PrimitiveType,
+            INT                     BaseVertexIndex,
+            UINT                    MinVertexIndex,
+            UINT                    NumVertices,
+            UINT                    StartIndex,
+            UINT                    PrimitiveCount,
+      const D3D9_VR_STEREO_DRAW*    pStereo) {
+      return m_device->DrawStereoVR(true, PrimitiveType, BaseVertexIndex,
+        MinVertexIndex, NumVertices, StartIndex, PrimitiveCount, pStereo);
+    }
+
+    HRESULT STDMETHODCALLTYPE FlushForSubmit(UINT64* pSequence) {
+      if (unlikely(pSequence == nullptr))
+        return D3DERR_INVALIDCALL;
+      *pSequence = m_device->FlushForVR();
+      return D3D_OK;
+    }
+
+    HRESULT STDMETHODCALLTYPE LockSubmissionQueueAfter(UINT64 Sequence) {
+      if (Sequence)
+        m_device->WaitCsSequenceVR(Sequence);
+      m_device->GetDXVKDevice()->lockSubmission();
+      return D3D_OK;
     }
 
     HRESULT STDMETHODCALLTYPE GetVRDesc(
@@ -456,6 +493,6 @@ extern "C" HRESULT __stdcall Direct3DCreateVR9(
 
   // DXVK's COM objects start with no references; hand this one out owned,
   // so the caller's QueryInterface / Release pair cannot destroy it.
-  *ppInterface = dxvk::ref(static_cast<IDirect3DVR9*>(new dxvk::D3D9VR(pDevice)));
+  *ppInterface = dxvk::ref(static_cast<IDirect3DVR9*>(static_cast<IDirect3DVR9_1*>(new dxvk::D3D9VR(pDevice))));
   return D3D_OK;
 }

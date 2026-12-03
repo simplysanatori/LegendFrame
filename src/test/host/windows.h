@@ -33,5 +33,9 @@ struct RECT { long left, top, right, bottom; };
 // Test-controlled clock (mathtest.cpp defines these).
 DWORD GetTickCount();
 ULONGLONG GetTickCount64();
+// The HUD follow glide (1.2.0, hud_lazy_relative) steps on QPC time.
+typedef union _LARGE_INTEGER { long long QuadPart; } LARGE_INTEGER;
+BOOL QueryPerformanceCounter(LARGE_INTEGER* count);
+BOOL QueryPerformanceFrequency(LARGE_INTEGER* frequency);
 UINT GetPrivateProfileIntW(const wchar_t* section, const wchar_t* key,
                            int fallback, const wchar_t* path);

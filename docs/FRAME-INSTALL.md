@@ -294,6 +294,19 @@ SteamVR keeps the binding it chose for a game. After an update that changes the 
 button does nothing, open SteamVR > Settings > Controllers > Manage Controller Bindings, pick
 Tomb Raider: Legend and select the supplied LegendFrame binding again.
 
+## Optional: flat play and HD textures
+
+Upstream 1.2.0's `play_flat.bat` and `play_flat_mod.bat` are Windows launchers and are not shipped.
+They only set an environment variable, which works as a launch option on the Frame too
+(untested there):
+
+- `TRLVR_FLAT=1` in front of the shortcut's launch options starts the game flat with the mod loaded
+  (overlay, physics), with no VR session. `trlvr.ini` is not changed.
+- `TRLVR_VANILLA=1` makes the mod's `d3d9.dll` forward straight to Proton's own d3d9 and do nothing
+  else.
+
+HD texture pack (mipmap fix, TR7-Menu-Hook under Proton): see [HD-TEXTURES.md](HD-TEXTURES.md).
+
 ## Logs to collect when something goes wrong
 
 All are in the game folder:
