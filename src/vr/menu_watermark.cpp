@@ -6,7 +6,7 @@
 
 #include <windows.h>
 
-// "LegendFrame 1.0.0 / TRL VR 1.1.0 (OpenVR)" on the main menu (user
+// "LegendFrame 1.1.0 / TRL VR 1.2.0 (OpenVR)" on the main menu (user
 // 2026-10-27, after TR7-Menu-Hook's own watermark; names the fork 2026-10-30).
 // The game's font queues text and draws it at its next Font::Flush, so
 // printing here -- at present, after this frame's flush -- shows it from the next frame on, without hooking Font::Flush

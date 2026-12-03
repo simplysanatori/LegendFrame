@@ -4,13 +4,13 @@ This file holds the technical detail moved out of the README.
 
 ## What LegendFrame is
 
-LegendFrame is a fork of RototRobot's [Tomb-Raider-Legend-VR-Port](https://github.com/RototRobot/Tomb-Raider-Legend-VR-Port) (TRLVR 1.1.0), the virtual reality mod for Tomb Raider: Legend. All of the VR work is RototRobot's: the stereo view, head tracking, motion controls, the third-person VR camera, first-person mode and god mode. The game is a 32-bit Windows program, so on the Frame it runs through Proton 11 ARM64 and an x86 emulator. LegendFrame makes the mod cheap enough to run at the headset's refresh rate there. The original README is kept as [docs/UPSTREAM-README.md](docs/UPSTREAM-README.md). Apache License 2.0, as upstream.
+LegendFrame is a fork of RototRobot's [Tomb-Raider-Legend-VR-Port](https://github.com/RototRobot/Tomb-Raider-Legend-VR-Port) (TRLVR 1.2.0), the virtual reality mod for Tomb Raider: Legend. All of the VR work is RototRobot's: the stereo view, head tracking, motion controls, the third-person VR camera, first-person mode and god mode. The game is a 32-bit Windows program, so on the Frame it runs through Proton 11 ARM64 and an x86 emulator. LegendFrame makes the mod cheap enough to run at the headset's refresh rate there. The original README is kept as [docs/UPSTREAM-README.md](docs/UPSTREAM-README.md). Apache License 2.0, as upstream.
 
 ## Status
 
-Version 1.0.1 is the current release (the mod is unchanged from 1.0.0; 1.0.1 is a new package). Download it from the [Releases](https://github.com/simplysanatori/LegendFrame/releases) page. What changed is in [docs/CHANGELOG.md](docs/CHANGELOG.md).
+Version 1.1.0 is the current release. Download it from the [Releases](https://github.com/simplysanatori/LegendFrame/releases) page. What changed is in [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
-LegendFrame 1.0.0 is TRLVR 1.1.0 plus the Frame work in this repository. On the Frame it holds the headset's 72 Hz most of the time in gameplay.
+LegendFrame 1.1.0 is TRLVR 1.2.0 plus the Frame work in this repository. On the Frame it holds the headset's 72 Hz most of the time in gameplay.
 
 ## What this adds to Tomb-Raider-Legend-VR-Port
 
@@ -47,7 +47,7 @@ Developer notes and what was learned about SteamVR on the Frame are in [docs/FRA
 
 ## Build from source
 
-The mod is cross-built for 32-bit Windows (the game is 32-bit) with mingw in a podman container, on the Frame itself. `toolchain/build.sh <source> <output>` produces `d3d9.dll`, `d3d9_dxvk.dll`, `trlvr_launcher.exe` and `openxr_loader.dll`. With `third_party/openvr/bin/win32/openvr_api.dll`, `input/actions.json` (as `trlvr_actions.json`) and the `input/bindings_*.json` files they make the folder `frame/install.sh --payload` takes. `toolchain/stereotest.sh` checks single-pass against two-pass image for image. Upstream's Windows build (`build.bat`, MSVC) is still in the tree. The design is in [docs/DESIGN.md](docs/DESIGN.md).
+The mod is cross-built for 32-bit Windows (the game is 32-bit) with mingw in a podman container on a Linux machine. `toolchain/build.sh <source> <output>` produces `d3d9.dll`, `d3d9_dxvk.dll`, `trlvr_launcher.exe` and `openxr_loader.dll`. With `third_party/openvr/bin/win32/openvr_api.dll`, `input/actions.json` (as `trlvr_actions.json`) and the `input/bindings_*.json` files they make the folder `frame/install.sh --payload` takes. `toolchain/stereotest.sh` checks single-pass against two-pass image for image. Upstream's Windows build (`build.bat`, MSVC) is still in the tree. The design is in [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Licence detail
 

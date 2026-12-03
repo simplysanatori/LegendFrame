@@ -2,7 +2,7 @@
 
 Tomb Raider: Legend in VR on the Valve Steam Frame.
 
-A fork of RototRobot's [Tomb-Raider-Legend-VR-Port](https://github.com/RototRobot/Tomb-Raider-Legend-VR-Port) (TRLVR 1.1.0); all the VR work is theirs.
+A fork of RototRobot's [Tomb-Raider-Legend-VR-Port](https://github.com/RototRobot/Tomb-Raider-Legend-VR-Port) (TRLVR 1.2.0); all the VR work is theirs.
 
 ## Features
 
@@ -11,6 +11,7 @@ A fork of RototRobot's [Tomb-Raider-Legend-VR-Port](https://github.com/RototRobo
 - Frame controller layout and button prompts
 - Movable health bar, ammo readout and item wheel
 - Bigger, sharper settings panel
+- TRL VR 1.2.0: gaze lock-on, more god mode, camera and HUD options, 4:3 menus and loading screens
 
 ## How it works
 
@@ -25,7 +26,7 @@ The game runs on the Frame itself. The mod adds files to your Steam copy and sho
 
 ## Install
 
-1. Download `legendframe-1.0.1-steam-frame-linux-arm64.zip` and `SHA256SUMS` from [Releases](https://github.com/simplysanatori/LegendFrame/releases), then check the zip:
+1. Download `legendframe-1.1.0-steam-frame-linux-arm64.zip` and `SHA256SUMS` from [Releases](https://github.com/simplysanatori/LegendFrame/releases), then check the zip:
 
    ```sh
    cd ~/Downloads
@@ -42,7 +43,7 @@ The game runs on the Frame itself. The mod adds files to your Steam copy and sho
 3. With the game closed, install:
 
    ```sh
-   frame/install.sh --payload ~/Downloads/legendframe-1.0.1-steam-frame-linux-arm64.zip
+   frame/install.sh --payload ~/Downloads/legendframe-1.1.0-steam-frame-linux-arm64.zip
    ```
 
 4. Restart Steam (Power > Exit Steam, then start Steam again).

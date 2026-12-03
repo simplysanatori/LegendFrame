@@ -4,7 +4,7 @@ This guide is for the Valve Steam Frame (aarch64 SteamOS). It covers installing 
 Legend VR mod into the Steam copy of the game, what to expect from it, and how to tune it.
 
 The mod is RototRobot's [Tomb-Raider-Legend-VR-Port](https://github.com/RototRobot/Tomb-Raider-Legend-VR-Port).
-LegendFrame is the Steam Frame fork of it. This guide describes LegendFrame 1.0.0, which is upstream mod 1.1.0 plus the Frame work. The
+LegendFrame is the Steam Frame fork of it. This guide describes LegendFrame 1.1.0, which is upstream mod 1.2.0 plus the Frame work. The
 [performance](#performance-what-is-measured) section has the measurements behind it.
 
 ## Requirements

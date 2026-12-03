@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.1.0 (December 2026)
+
+LegendFrame is now on RototRobot's TRL VR 1.2.0. I ported it from [Tomb-Raider-Legend-VR-Port](https://github.com/RototRobot/Tomb-Raider-Legend-VR-Port) and kept the Frame work on top: single-pass stereo, the Frame controller layout, the HUD sliders, the readable settings panel and the god carry fix. Many of upstream's 1.2.0 features come from Mr Kaizer. The in-game menu now says "LegendFrame 1.1.0 / TRL VR 1.2.0".
+
+### From TRL VR 1.2.0
+
+- Gaze lock-on in third person: lock-on picks the target nearest where you look, and with nothing locked it aims freely from your head (`gaze_target`).
+- God mode: throw Lara as a ragdoll, two hands at once, grab her torso, swat her over. Grab zones scale with her size.
+- Chest and rear physics reworked, with presets in the settings panel. The first start of 1.1.0 resets your chest and rear values once, and `trlvr.log` says how many.
+- Camera: reset view glide (F1 or the panel button), per-view camera defaults, board camera keeps its heading and stops at geometry.
+- Menus and loading screens are shown at 4:3, like movies. The screen-wipe fade is drawn properly.
+- HUD: separate sizes for menus, HUD and binocular view, and the HUD can stay put until you look away from it.
+- Three control schemes: interaction (the default), controller and alternate. `immersive_controls` is now `hands_on_controllers` and `gesture_controls`.
+- Water reflections and water effects are drawn per eye, and waves stay on the water surface. Reflections follow your head.
+- More start-up diagnostics in `trlvr.log` when VR can't start.
+- Settings panel: reorganised pages and a "Show advanced settings" switch.
+- Faster stereo in DXVK (`stereo_dxvk`) and an async frame end (`xr_async_end`) are in but off. Single-pass stereo is still the default.
+- `extras/drm_mipgen` fixes the shimmer of the AI-Enhanced HD texture pack. It needs the TR7-Menu-Hook.
+
+### For the Frame
+
+- Lara's body in first person starts as hands, not the full body, for frame time. `first_person_body = full` brings the full body back.
+- The god carry fix still applies with upstream's new wet-layer pass.
+
 ## 1.0.1 (November 2026)
 
 - You can now install and update LegendFrame with Frametanium. The Frame zip is named `legendframe-<version>-steam-frame-linux-arm64.zip` and carries its own `install.sh`.

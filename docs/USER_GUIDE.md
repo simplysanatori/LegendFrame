@@ -14,7 +14,7 @@ The full reference for playing LegendFrame on the Steam Frame: install detail, c
 - A Steam Frame with SteamOS and SteamVR, logged into Steam.
 - **Tomb Raider: Legend** (Steam app 7000), installed from the Steam store. Start it once from the store entry so its Wine prefix and Setup values exist.
 - **Proton 11 (ARM64)** installed in Steam. The installer sets the game and its shortcut to the tool named `proton_11-arm64`. Check it under Steam > Settings > Compatibility if the name differs.
-- `legendframe-1.0.1-steam-frame-linux-arm64.zip` from the [Releases](https://github.com/simplysanatori/LegendFrame/releases) page.
+- `legendframe-1.1.0-steam-frame-linux-arm64.zip` from the [Releases](https://github.com/simplysanatori/LegendFrame/releases) page.
 - A terminal on the Frame: SSH, or Konsole from desktop mode.
 
 You need your own copy of Tomb Raider: Legend from Steam. No game data is in this repository.
@@ -23,7 +23,7 @@ You need your own copy of Tomb Raider: Legend from Steam. No game data is in thi
 
 The steps are in the [README](../README.md#install). More on each one:
 
-- **Install** (`frame/install.sh --payload ~/Downloads/legendframe-1.0.1-steam-frame-linux-arm64.zip`). The installer finds the game, backs up any mod files already there and copies the mod in. It seeds the Frame settings in `trlvr.ini` and the game's graphics registry values. It sets SteamVR's per-app settings (72 Hz, resolution 1440) when SteamVR is running. It queues the **Tomb Raider: Legend VR** shortcut for Steam's next start. Values you already have are kept. It needs no root and can be run again. `frame/install.sh --help` lists the options. `frame/install.sh --check` prints the installed version.
+- **Install** (`frame/install.sh --payload ~/Downloads/legendframe-1.1.0-steam-frame-linux-arm64.zip`). The installer finds the game, backs up any mod files already there and copies the mod in. It seeds the Frame settings in `trlvr.ini` and the game's graphics registry values. It sets SteamVR's per-app settings (72 Hz, resolution 1440) when SteamVR is running. It queues the **Tomb Raider: Legend VR** shortcut for Steam's next start. Values you already have are kept. It needs no root and can be run again. `frame/install.sh --help` lists the options. `frame/install.sh --check` prints the installed version.
 - **Restart Steam** yourself (Power > Exit Steam, then start Steam again). The installer never does it. On that start Steam gets the shortcut **Tomb Raider: Legend VR**, set to Proton 11 ARM64, with the store art.
 - **Launch** **Tomb Raider: Legend VR**, not the store entry. The shortcut starts the game as a VR app through `trlvr_launcher.exe`. The store entry starts it flat.
 
